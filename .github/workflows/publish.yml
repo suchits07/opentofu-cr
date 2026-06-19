@@ -1,0 +1,73 @@
+name: publish-helm-repo
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'terraform-cr/**'
+      - '.github/workflows/publish.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install Helm
+        uses: azure/setup-helm@v4
+        with:
+          version: v3.16.2
+
+      - name: Configure git
+        run: |
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git config user.name "github-actions[bot]"
+
+      - name: Checkout gh-pages branch (or init)
+        run: |
+          if git ls-remote --exit-code --heads origin gh-pages; then
+            git fetch origin gh-pages
+            git worktree add /tmp/pages gh-pages
+          else
+            mkdir /tmp/pages
+            cd /tmp/pages
+            git init -b gh-pages
+          fi
+
+      - name: Package chart
+        run: |
+          helm package terraform-cr/ -d /tmp/pages
+
+      - name: Regenerate index.yaml
+        run: |
+          cd /tmp/pages
+          helm repo index . --url "https://suchits07.github.io/opentofu-cr" \
+            $(test -f index.yaml && echo "--merge index.yaml" || true)
+
+      - name: Commit + push gh-pages
+        run: |
+          cd /tmp/pages
+          # If brand-new branch (no git config from worktree)
+          if ! git config user.email >/dev/null 2>&1; then
+            git config user.email "github-actions[bot]@users.noreply.github.com"
+            git config user.name "github-actions[bot]"
+            git remote add origin https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git || true
+          fi
+          git add .
+          if git diff --cached --quiet; then
+            echo "No changes to publish"
+          else
+            VER=$(helm show chart "$GITHUB_WORKSPACE/terraform-cr" | grep '^version:' | awk '{print $2}')
+            git commit -m "publish terraform-cr-${VER}"
+            git push origin gh-pages || git push -u origin gh-pages
+          fi
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
