@@ -1,0 +1,17 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "tfcr.varsConfigMapName" . }}
+  namespace: {{ .Values.terraform.namespace }}
+  labels:
+    customer: {{ include "tfcr.name" . | quote }}
+    managed-by: devtron
+data:
+  customer_name: {{ include "tfcr.name" . | quote }}
+  project_id: {{ .Values.gcp.project | quote }}
+  region: {{ .Values.gcp.region | quote }}
+  cluster_name: {{ include "tfcr.clusterName" . | quote }}
+  release_channel: {{ .Values.cluster.releaseChannel | quote }}
+  {{- range $k, $v := .Values.extraVars }}
+  {{ $k }}: {{ $v | quote }}
+  {{- end }}

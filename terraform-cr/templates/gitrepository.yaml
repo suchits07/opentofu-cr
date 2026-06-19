@@ -1,0 +1,17 @@
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: GitRepository
+metadata:
+  name: {{ include "tfcr.gitRepositoryName" . }}
+  namespace: {{ .Values.terraform.namespace }}
+  labels:
+    customer: {{ include "tfcr.name" . | quote }}
+    managed-by: devtron
+spec:
+  interval: {{ .Values.source.interval }}
+  url: {{ .Values.source.url | quote }}
+  ref:
+    branch: {{ .Values.source.ref | quote }}
+  {{- if .Values.source.secretRef }}
+  secretRef:
+    name: {{ .Values.source.secretRef | quote }}
+  {{- end }}

@@ -1,0 +1,18 @@
+apiVersion: v2
+name: terraform-cr
+description: |
+  Devtron Custom Chart wrapping a tofu-controller Terraform CR + GitRepository + ConfigMap
+  for per-customer GKE provisioning. Renders one Terraform CR in flux-system namespace
+  pointing at suchits07/tofu-gke-module. State in GCS, per-customer prefix.
+type: application
+version: 1.0.0
+appVersion: "1.0.0"
+keywords:
+  - terraform
+  - opentofu
+  - tofu-controller
+  - flux
+  - gke
+maintainers:
+  - name: Suchit Sancheti
+    email: suchit.sancheti@atlan.com

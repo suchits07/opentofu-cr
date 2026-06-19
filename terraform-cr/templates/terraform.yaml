@@ -1,0 +1,54 @@
+apiVersion: infra.contrib.fluxcd.io/v1alpha2
+kind: Terraform
+metadata:
+  name: {{ include "tfcr.name" . }}
+  namespace: {{ .Values.terraform.namespace }}
+  labels:
+    customer: {{ include "tfcr.name" . | quote }}
+    managed-by: devtron
+spec:
+  interval: {{ .Values.terraform.interval }}
+  retryInterval: {{ .Values.terraform.retryInterval }}
+  approvePlan: {{ .Values.terraform.approvePlan | quote }}
+  destroyResourcesOnDeletion: {{ .Values.terraform.destroyResourcesOnDeletion }}
+  serviceAccountName: {{ .Values.terraform.serviceAccountName }}
+  path: {{ .Values.source.path | quote }}
+  sourceRef:
+    kind: GitRepository
+    name: {{ include "tfcr.gitRepositoryName" . }}
+    namespace: {{ .Values.terraform.namespace }}
+  backendConfig:
+    customConfiguration: |
+      backend "gcs" {
+        bucket = "{{ .Values.backend.bucket }}"
+        prefix = "{{ include "tfcr.backendPrefix" . }}"
+      }
+  varsFrom:
+    - kind: ConfigMap
+      name: {{ include "tfcr.varsConfigMapName" . }}
+    {{- range .Values.extraVarsFromConfigMap }}
+    - kind: ConfigMap
+      name: {{ .name }}
+      {{- if .varsKeys }}
+      varsKeys:
+      {{- range .varsKeys }}
+        - {{ . | quote }}
+      {{- end }}
+      {{- end }}
+    {{- end }}
+    {{- range .Values.extraVarsFromSecret }}
+    - kind: Secret
+      name: {{ .name }}
+      {{- if .varsKeys }}
+      varsKeys:
+      {{- range .varsKeys }}
+        - {{ . | quote }}
+      {{- end }}
+      {{- end }}
+    {{- end }}
+  writeOutputsToSecret:
+    name: {{ include "tfcr.outputsSecretName" . }}
+    outputs:
+    {{- range .Values.outputs.outputs }}
+      - {{ . | quote }}
+    {{- end }}

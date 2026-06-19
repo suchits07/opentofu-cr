@@ -1,0 +1,51 @@
+# Default values for terraform-cr.
+# Devtron overrides these per-customer at deploy time.
+
+customer:
+  name: "REPLACE_ME"
+
+gcp:
+  project: atlanai-dev
+  region: us-central1
+
+cluster:
+  name: ""
+  releaseChannel: REGULAR
+
+backend:
+  bucket: atlan-tf-state
+  prefix: ""
+
+source:
+  # Private repo → use SSH URL + ed25519 deploy key Secret.
+  # Public repo → use HTTPS URL and drop secretRef.
+  url: ssh://git@github.com/suchits07/tofu-gke-module
+  ref: main
+  path: ./
+  interval: 1m
+  # secretRef: Secret name in terraform.namespace holding GitRepository creds.
+  # Required when url points at a private repo. Secret must contain keys
+  # `identity` (private key, ed25519 preferred), `identity.pub`, and
+  # `known_hosts` (output of `ssh-keyscan github.com`).
+  secretRef: tofu-gke-module-deploykey
+
+terraform:
+  namespace: flux-system
+  interval: 5m
+  retryInterval: 30s
+  approvePlan: auto
+  destroyResourcesOnDeletion: false
+  serviceAccountName: tf-runner
+
+outputs:
+  secretName: ""
+  outputs:
+    - cluster_name
+    - endpoint
+    - ca_certificate
+    - bearer_token
+    - kubeconfig
+
+extraVars: {}
+extraVarsFromConfigMap: []
+extraVarsFromSecret: []
